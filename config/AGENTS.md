@@ -215,7 +215,7 @@ Check these before implementing new device logic — reuse existing abstractions
 | `awtrix_ng.rb` | AWTRIX NG clocks (Office and Bedroom) via the `mqtt.awtrixlight` actions; converts shared colors to Java `int[]` for indicators and hex strings for notifications, and builds the single notification params map |
 | `announce.rb` | `Announce.show`, one message on the TVs that are on (`TvNotification`) and on every clock (`Awtrix.all_clocks`), for the garage and lock rules; clock indicators stay in the rules |
 | `tv_notification.rb` | Apple TV notification delivery |
-| `weather.rb` | Weather Underground / PWSWeather station uploads, plus Xweather present-weather lookup (`current_conditions`) and its mapping to AWTRIX NG overlays (`overlay_for`), and `sea_level_pressure` (station to sea-level pressure for the upload and the `sea_level_pressure` profile) |
+| `weather.rb` | Weather Underground / PWSWeather station uploads, plus Xweather present-weather lookup (`current_conditions`, pinned to the KDPA station) and its mapping to AWTRIX NG overlays (`overlay_for`), and `sea_level_pressure` (station to sea-level pressure for the upload and the `sea_level_pressure` profile) |
 | `holiday_decorations.rb` | `HolidayDecorations.rule`, one holiday's rules for `holiday.rb`: a sunset `on` proc, and a `NightOff.rule` around the `off` proc, both guarded by `Holidays.current?` |
 | `holidays.rb` | Holiday constants used by decoration lighting rules, and `Holidays.current?` to test `Holiday_Mode` against one |
 | `night_off.rb` | `NightOff.rule`, the shared "turn off at 10:30pm, or when VisitorMode ends overnight" rule pattern (`evening_lights.rb`, and `holiday.rb` through `HolidayDecorations`) |
@@ -244,7 +244,7 @@ Check these before implementing new device logic — reuse existing abstractions
 | Harmony Hub | `harmonyhub` binding | Family room Apple TV. The hub's `currentActivity` channel feeds `FamilyRoom_Harmony_Activity`, and `family_room.rb` maps it to the "Family Room TV" / "Family Room PC" / "Family Room Music" Matter switches (Watch TV / Watch PC / Listen to Music): ON starts the activity, OFF sends `PowerOff` only if that activity is the one running, and the switches (`autoupdate="false"`) follow the hub's reported activity, so the remote stays in sync. The activity list isn't in openHAB; read it from the hub's local API (`:8088`, `getProvisionInfo` for the remote id, then the websocket `config` get). |
 | LG WebOS | WebOS binding | TV control |
 | Onkyo / Pioneer AVR | Dedicated bindings | Audio receiver control |
-| Xweather | REST API (`weather.rb`) | Present-weather codes polled every 10 minutes by `backyard.rb` into `Backyard_Weather_Condition`, then mapped to the Bedroom AWTRIX NG weather overlay (`Bedroom_AwtrixClock_Overlay`, cleared with an empty string). Conditions come only from Xweather; a failed lookup clears the overlay. Frost is the one exception and uses `Backyard_Temperature`. |
+| Xweather | REST API (`weather.rb`) | Present-weather codes polled every 10 minutes by `backyard.rb` into `Backyard_Weather_Condition`, then mapped to the AWTRIX NG weather overlay on the Bedroom and Office clocks (`Bedroom_AwtrixClock_Overlay`, `Office_AwtrixClock_Overlay`, cleared with an empty string). Conditions come only from Xweather, from the KDPA station rather than the one nearest the house (K06C), which has no present-weather sensor and only ever reports cloud cover; a failed lookup clears the overlay. Frost is the one exception and uses `Backyard_Temperature`. |
 | AWTRIX NG | MQTT, `mqtt:awtrix-ng-clock` / `mqtt:awtrix-ng-app` Things | Matrix notification display (Office and Bedroom clocks); app names allow only letters, digits, `-` and `_`. The app `text-color` channel only accepts a color and can't be cleared, so `backyard.rb` colors the outdoor temp by feels-like temperature (`Color.for_temperature`) on both clocks, except that from 9:30pm to 7am the Bedroom app is set to the clock's own `Bedroom_AwtrixClock_TextColor` instead. |
 | OpenHAB Cloud | Cloud service | Remote access |
 
@@ -462,7 +462,7 @@ they're terse config, not prose, and wrapping a device/item definition line does
 
 | File / Pattern | Risk |
 |----------------|------|
-| `transform/weather_secrets.map` | Weather Underground / PWSWeather credentials and Xweather keys (`xweather_id`, `xweather_secret`, `weather_location`) |
+| `transform/weather_secrets.map` | Weather Underground / PWSWeather credentials and Xweather keys (`xweather_id`, `xweather_secret`) |
 | `services/openhabcloud.cfg` | OpenHAB Cloud UUID and secret |
 | Any `.cfg` file containing `password`, `secret`, `token`, or `key` fields | Credentials |
 | `services/*.cfg` (all) | System-critical; incorrect edits can prevent OpenHAB from starting |

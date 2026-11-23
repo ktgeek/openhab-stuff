@@ -12,6 +12,9 @@ logger.info("Loading script #{__FILE__}")
 
 module Weather
   XWEATHER_OBSERVATIONS_URL = "https://data.api.xweather.com/observations"
+  # The station Xweather picks for the house's location (K06C) has no present-weather sensor, so it only ever reports
+  # cloud cover. KDPA is the nearest station that reports rain, mist and the like.
+  XWEATHER_STATION = "kdpa"
   FROST_THRESHOLD_F = 32
 
   # Xweather coded weather is "coverage:intensity:weather", e.g. "S:H:T"; see
@@ -50,12 +53,12 @@ module Weather
       c_to_f(td).round(1)
     end
 
-    # Fetches the present-weather code for the configured location from Xweather.
+    # Fetches the present-weather code from Xweather's observation for {XWEATHER_STATION}.
     # @return [String, nil] the "coverage:intensity:weather" code ("" when the sky is clear), or nil if the lookup
     #   failed for any reason, so callers can tell "nothing to report" apart from "couldn't find out"
     def current_conditions
       body = post_to_service_frd(
-        url: "#{XWEATHER_OBSERVATIONS_URL}/#{secret('weather_location')}",
+        url: "#{XWEATHER_OBSERVATIONS_URL}/#{XWEATHER_STATION}",
         params: { client_id: secret("xweather_id"), client_secret: secret("xweather_secret") }
       )
       return if body.nil?

@@ -66,6 +66,17 @@ RSpec.describe Weather do
       end
     end
 
+    context "when requesting the observation" do
+      let(:body) { { success: true, response: { ob: { weatherPrimaryCoded: "" } } }.to_json }
+
+      it "asks Xweather for the pinned station" do
+        described_class.current_conditions
+
+        expect(described_class).to have_received(:post_to_service_frd)
+          .with(url: "https://data.api.xweather.com/observations/kdpa", params: anything)
+      end
+    end
+
     context "with a clear-sky observation" do
       let(:body) { { success: true, response: { ob: { weatherPrimaryCoded: nil } } }.to_json }
 
