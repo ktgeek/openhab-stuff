@@ -211,8 +211,7 @@ Check these before implementing new device logic — reuse existing abstractions
 | `homeseer.rb` | HomeSeer LED indicator color control |
 | `kwikset.rb` | Kwikset smart lock keypad event parsing (Z-Wave based) |
 | `aqara_cube.rb` | Aqara Cube multi-action wireless controller |
-| `awtrix.rb` | Clock-neutral Awtrix pieces (`Color` as `[r, g, b]`, `INDICATORS`) and `Awtrix.all_clocks`, a `ClockGroup` that fans a notification or indicator out to every clock — rules call this, not a clock library directly |
-| `awtrix_ng.rb` | AWTRIX NG clocks (Office and Bedroom) via the `mqtt.awtrixlight` actions; converts shared colors to Java `int[]` for indicators and hex strings for notifications, and builds the single notification params map |
+| `awtrix.rb` | AWTRIX NG clocks (Office and Bedroom): `Color` as `[r, g, b]`, `INDICATORS`, `Awtrix::Clock` (the `mqtt.awtrixlight` actions; converts colors to Java `int[]` for indicators and hex strings for notifications, and builds the single notification params map), and `Awtrix.all_clocks`, a `ClockGroup` that fans a notification or indicator out to every clock — rules call this, not `Clock` directly |
 | `announce.rb` | `Announce.show`, one message on the TVs that are on (`TvNotification`) and on every clock (`Awtrix.all_clocks`), for the garage and lock rules; clock indicators stay in the rules |
 | `tv_notification.rb` | Apple TV notification delivery |
 | `weather.rb` | Weather Underground / PWSWeather station uploads, plus Xweather present-weather lookup (`current_conditions`, pinned to the KDPA station) and its mapping to AWTRIX NG overlays (`overlay_for`), and `sea_level_pressure` (station to sea-level pressure for the upload and the `sea_level_pressure` profile) |
