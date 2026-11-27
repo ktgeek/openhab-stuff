@@ -32,11 +32,11 @@ module Awtrix
     end
 
     def self.bedroom_clock
-      @bedroom_clock ||= new(::Bedroom_AwtrixClock_Power.thing)
+      new(::Bedroom_AwtrixClock_Power.thing)
     end
 
     def self.office_clock
-      @office_clock ||= new(::Office_AwtrixClock_Power.thing)
+      new(::Office_AwtrixClock_Power.thing)
     end
 
     def initialize(thing)
@@ -94,6 +94,6 @@ module Awtrix
   end
 
   def self.all_clocks
-    @all_clocks ||= ClockGroup.new([Clock.office_clock, Clock.bedroom_clock])
+    ClockGroup.new([Clock.office_clock, Clock.bedroom_clock])
   end
 end
