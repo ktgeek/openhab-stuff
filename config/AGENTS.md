@@ -56,7 +56,7 @@ inconsistent and are not a guide. This written statement is the authority.
 
 | Path | Purpose |
 |------|---------|
-| `automation/ruby/` | Active automation rules (21 `.rb` files) and libraries (`lib/`, 20 files) |
+| `automation/ruby/` | Active automation rules (21 `.rb` files) and libraries (`lib/`, 19 files) |
 | `items/` | Item definitions (21 `.items` files, one per room/feature area) |
 | `things/` | DSL Thing definitions (mostly managed via UI; check here first) |
 | `rules/` | Legacy DSL rules directory — mostly empty; `automation/ruby/` is primary |
@@ -208,6 +208,7 @@ Check these before implementing new device logic — reuse existing abstractions
 | `zwave.rb` | Z-Wave constants, thermostat modes, scene trigger helpers |
 | `zigbee.rb` | Zigbee2MQTT device abstractions |
 | `tasmota.rb` | Tasmota (MQTT) device helpers |
+| `esphome/lc5050c.rb` | `Esphome::LC5050C` palette and effect-name constants for the LC5050C ESPHome LED controller (the office door LEDs, `Office_DoorLED_LightEffects`); used by `office.rb` and `holiday.rb`, loaded with `require "esphome/lc5050c"` |
 | `homekit.rb` | HomeKit integration helpers |
 | `homeseer.rb` | HomeSeer LED indicator color control |
 | `kwikset.rb` | Kwikset smart lock keypad event parsing (Z-Wave based) |
