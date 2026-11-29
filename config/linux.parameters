@@ -1,0 +1,11 @@
+# Service environment for openHAB, read by systemd only (not by openHAB itself).
+# openhab.service loads /etc/default/openhab first and this file second, so values here win.
+# Changes take effect after `sudo systemctl restart openhab`.
+
+#########################
+## HTTP(S) LISTEN ADDRESS
+OPENHAB_HTTP_ADDRESS=127.0.0.1
+
+#########################
+## JAVA OPTIONS
+EXTRA_JAVA_OPTS="-Xshare:auto -Dlog4j2.formatMsgNoLookups=true -XX:+UseStringDeduplication -Xmx6g -XX:SoftMaxHeapSize=4916m -Xms1400m -XX:+UseZGC -XX:+ZGenerational -XX:ConcGCThreads=2 -XX:StringDeduplicationAgeThreshold=3 -XX:+AlwaysPreTouch -XX:+UseTransparentHugePages"

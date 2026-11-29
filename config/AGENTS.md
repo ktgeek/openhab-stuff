@@ -63,6 +63,7 @@ inconsistent and are not a guide. This written statement is the authority.
 | `services/` | Service configuration (`.cfg` files) — **CRITICAL: see warnings below** |
 | `persistence/` | Data persistence strategies (`timescaledb.persist`) |
 | `system/` | Host-level system config tracked here for visibility/rollback, not read by OpenHAB from this path directly — see warnings below |
+| `linux.parameters` | Service environment (`OPENHAB_HTTP_ADDRESS`, `EXTRA_JAVA_OPTS`), read by systemd, not by OpenHAB — see warnings below |
 | `transform/` | State transformation files (`.map` key→value maps, `.rb` Ruby transformers) |
 | `sitemaps/` | Web UI layout (`default.sitemap`) |
 | `spec/` | RSpec test suite for automation rules (`spec/lib/` for the libraries, `spec/support/` for harness workarounds) |
@@ -466,6 +467,7 @@ they're terse config, not prose, and wrapping a device/item definition line does
 | Any `.cfg` file containing `password`, `secret`, `token`, or `key` fields | Credentials |
 | `services/*.cfg` (all) | System-critical; incorrect edits can prevent OpenHAB from starting |
 | `persistence/timescaledb.persist` | Modifying persistence strategies can cause data loss or startup failures |
+| `linux.parameters` | `EnvironmentFile` of `openhab.service` (loaded after `/etc/default/openhab`, so it wins); a bad edit changes the JVM flags or HTTP listen address, and only applies after `systemctl restart openhab`. Must stay at the top of this directory: the packaged unit hardcodes `/etc/openhab/linux.parameters` |
 | `system/log4j2.xml` | Live logging config, symlinked from `/var/lib/openhab/etc/log4j2.xml` (see below) — bad XML breaks logging on hot-reload |
 
 When changes to `services/*.cfg` are required: explain the specific field and value to change rather than rewriting the
