@@ -5,6 +5,10 @@ source "https://rubygems.org"
 # JRuby 10.1 implements Ruby 4.0
 ruby "~> 4.0"
 
+# The gems production runs are in automation/ruby/Gemfile, which the jrubyscripting add-on loads. Keep the two in sync
+# apart from what is deliberately different here: the bundler-openhab-stub plugin, the :test group, and the lockfile
+# (this one is written by Bundler 4.1, production's by the 4.0.x that the add-on embeds).
+
 # openhab-scripting depends on an "openhab" gem that the live openHAB JVM provides and rubygems.org doesn't have; this
 # plugin stands in for it outside the JVM, taking the version from OPENHAB_USERDATA's version.properties
 plugin "bundler-openhab-stub"
@@ -16,12 +20,12 @@ group(:test) do
   gem "rubocop-performance"
   gem "rubocop-rspec"
   gem "timecop", "~> 0.9"
+  # openhab-scripting's rspec harness requires nokogiri (openhab/osgi.rb) without declaring it
+  gem "nokogiri"
 end
 
 group(:openhab) do
   gem "activesupport", "~> 8.1", require: false
   gem "minitest", "~> 5", require: false
   gem "openhab-scripting", "~> 5.52", path: "/home/kgarner/openhab-dev/openhab-jruby"
-  # openhab-scripting's rspec harness requires nokogiri (openhab/osgi.rb) without declaring it
-  gem "nokogiri"
 end

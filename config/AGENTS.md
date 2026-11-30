@@ -68,7 +68,8 @@ inconsistent and are not a guide. This written statement is the authority.
 | `sitemaps/` | Web UI layout (`default.sitemap`) |
 | `spec/` | RSpec test suite for automation rules (`spec/lib/` for the libraries, `spec/support/` for harness workarounds) |
 | `html/`, `sounds/`, `icons/` | Static assets |
-| `Gemfile` / `Gemfile.lock` | Ruby gem dependencies |
+| `Gemfile` / `Gemfile.lock` | Gems for the spec harness (`bundle exec rspec`, `rubocop`); see the Gems section below |
+| `automation/ruby/Gemfile` / `Gemfile.lock` | Gems production loads (the add-on's default `bundle_gemfile`); see the Gems section below |
 | `.rubocop.yml` | Linting configuration |
 
 ---
@@ -122,8 +123,31 @@ require "zwave"        # loads automation/ruby/lib/zwave.rb
 require "time_helpers" # loads automation/ruby/lib/time_helpers.rb
 ```
 
-Gems used in rules are declared in the `:rules` group in `Gemfile` (currently `activesupport ~> 8.1` and `minitest ~>
-5`). Do not add gems without understanding the impact on the JRuby runtime.
+### Gems
+
+Two Gemfiles, kept in sync apart from what is deliberately different:
+
+- `automation/ruby/Gemfile` is what production loads. The add-on's `bundle_gemfile` defaults to it, and while it exists
+  `gems=` in `services/jruby.cfg` is ignored. Its `:openhab` group holds the rule gems (`activesupport ~> 8.1`,
+  `minitest ~> 5`) and `openhab-scripting`, whose `path:` is the local openhab-jruby checkout, so production runs
+  unreleased code. `check_update=false` stops a restart from running `bundle update --all`.
+- `Gemfile` at the config root is for the spec harness. It has the same `:openhab` group, plus the
+  `bundler-openhab-stub` plugin and the `:test` group (rspec, rubocop and its plugins, timecop, and `nokogiri`, which
+  `openhab-scripting`'s rspec harness requires without declaring it).
+
+Each file has its own lockfile, and the two have different `BUNDLED WITH` versions on purpose. The add-on embeds Bundler
+4.0.23 (as of openHAB 5.3.0.M5); a lockfile marked with a newer version makes it install that one and restart itself,
+and the add-on makes `exec` raise, so production fails to load gems. The plugin needs Bundler 4.1, which is why
+production's Gemfile doesn't have it: inside openHAB the add-on itself provides the `openhab` gem. Regenerate
+production's lockfile with Bundler 4.0.23 and the `openhab` gem stubbed (see the comment in the Gemfile), never with
+the local 4.1.
+
+Two more facts about the M5 add-on. It runs a bare `Bundler.require`, which loads only the `:default` group, so
+`openhab/dsl` still comes from `require=` in `jruby.cfg`; every group's gems are on the load path. And it doesn't watch
+the openhab-jruby checkout, only gemspecs in its gem home and the rubylib directories, so an edit there reaches
+production only after a jrubyscripting reload or an openHAB restart.
+
+Do not add gems without understanding the impact on the JRuby runtime.
 
 ---
 
@@ -322,10 +346,11 @@ read, anything that is neither a file nor a directory, and anything that disappe
 warning on stderr, so check that warning if a spec needs a file from there. It also leaves out the top-level `cache/`,
 `openhab-start-level`, hidden entries (the `openhab` user's home clutter) and any `*.bak` file, and makes `tmp/` empty.
 The harness deletes only `cache`, `jsondb/backup` and `marketplace` from the clone: its `rm_rf` of `tmp/*` and `logs/*`
-doesn't expand the globs. A clone is about 0.6 GB. `nokogiri` is in the `Gemfile` because `openhab-scripting`'s rspec
-harness requires it without declaring it. The `bundler-openhab-stub` plugin (openhab-jruby#602, which needs Bundler
-4.1) stands in for the `openhab` gem that the live openHAB JVM normally provides, taking its version from
-`$OPENHAB_USERDATA/etc/version.properties`; it is required by openhab-jruby, so keep it in the `Gemfile`.
+doesn't expand the globs. A clone is about 0.6 GB. `nokogiri` is in the root `Gemfile`'s `:test` group because
+`openhab-scripting`'s rspec harness requires it without declaring it. The `bundler-openhab-stub` plugin
+(openhab-jruby#602, which needs Bundler 4.1) stands in for the `openhab` gem that the live openHAB JVM normally
+provides, taking its version from `$OPENHAB_USERDATA/etc/version.properties`; it is required by openhab-jruby, so keep
+it in the root `Gemfile`.
 
 The harness loads every rule file on the rspec thread, so `thermostats.rb`'s top-level `ensure_states!` would stay on
 for every example: a spec's `update` to the state an item already has is dropped, and an `updated` rule never fires.

@@ -1,0 +1,22 @@
+# frozen_string_literal: true
+
+# Production's gems: the jrubyscripting add-on finds this file by default (`bundle_gemfile`) and, while it exists,
+# ignores `gems=` in services/jruby.cfg.
+#
+# The spec harness uses /etc/openhab/Gemfile instead. Keep the two in sync apart from what is deliberately different:
+# that file also has the bundler-openhab-stub plugin and the :test group, and has its own Gemfile.lock.
+#
+# The lockfile here has to be written by Bundler 4.0.x, the version the add-on embeds: a lockfile marked `BUNDLED WITH`
+# a newer version makes it try to install that one and restart itself, which the add-on forbids. Regenerate it with
+# `bundle _4.0.23_ lock` (with the `openhab` gem stubbed, since only the add-on provides it).
+
+source "https://rubygems.org"
+
+# JRuby 10.1 implements Ruby 4.0
+ruby "~> 4.0"
+
+group(:openhab) do
+  gem "activesupport", "~> 8.1", require: false
+  gem "minitest", "~> 5", require: false
+  gem "openhab-scripting", "~> 5.52", path: "/home/kgarner/openhab-dev/openhab-jruby"
+end

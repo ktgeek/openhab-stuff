@@ -13,6 +13,7 @@
 readme.txt
 /persistence/*
 !/persistence/timescaledb.persist
+/automation/ruby/.bundle
 /automation/ruby/.gem
 /html
 /spec/examples.txt
