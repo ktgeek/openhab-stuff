@@ -28,9 +28,10 @@ module KarafAddons
   OPENHAB_RUNTIME = ENV.fetch("OPENHAB_RUNTIME", "#{OPENHAB_HOME}/runtime")
 
   # Add-ons production runs from jars in its addons directory, not from the bindings in the settings above: the AWTRIX
-  # NG build of the Awtrix3 add-on (hand installed until its PR merges) and the esphome add-on. The harness only lets
-  # fileinstall deploy openhab-addons-*.kar, so neither would load, and their things would have no thing type. The jars
-  # are copied into a private directory that the clone's fileinstall watches instead.
+  # NG build of the Awtrix3 add-on (hand installed until its PR merges) and the esphome add-on. Their things need a
+  # thing type, so the jars are copied into a private directory that the clone's fileinstall watches instead of
+  # production's addons directory, which also holds jars the specs don't want (the PostgreSQL driver) and lacks
+  # esphome's jakarta.validation-api, which lives in the runtime's system repository.
   EXTRA_JARS = [
     "#{OPENHAB_HOME}/addons/org.openhab.binding.mqtt.awtrixlight-*.jar",
     "#{OPENHAB_HOME}/addons/no.seime.openhab.binding.esphome-*.jar",

@@ -343,13 +343,15 @@ it, only what is missing or changed in size, rather than have Karaf download abo
 harness's isolation check (below) refuses to start with.
 
 Two add-ons production runs from jars in `/usr/share/openhab/addons` rather than from a binding in the settings: the
-hand-installed AWTRIX NG build of the Awtrix3 add-on (until its PR merges) and the esphome add-on. The harness only lets
-fileinstall deploy `openhab-addons-*.kar`, so `karaf_addons.rb` copies the jars listed in `EXTRA_JARS` into
-`.karaf/spec-addons/` and points the clone's fileinstall at that directory, for their thing types. esphome sits outside
-every bundle tree the harness blocks, so `karaf_addons.rb` blocks it by name, and it needs `jakarta.validation-api`
-(also in `EXTRA_JARS`) to resolve and the `bluetooth` binding. The AWTRIX NG jar has the same symbolic name as the
-`mqtt` binding's own `awtrixlight` bundle, as in production, and adds the `awtrix-ng-*` thing types. If a jar isn't
-found the run prints a warning and the things that need it have no thing type, so openHAB holds them back.
+hand-installed AWTRIX NG build of the Awtrix3 add-on (until its PR merges) and the esphome add-on. `karaf_addons.rb`
+copies the jars listed in `EXTRA_JARS` into `.karaf/spec-addons/` and points the clone's fileinstall at that directory
+instead of production's addons directory, for their thing types: that directory also holds jars the specs don't want
+(the PostgreSQL driver), and esphome's `jakarta.validation-api` is in the runtime's system repository, not there.
+esphome sits outside every bundle tree the harness blocks, so `karaf_addons.rb` blocks it by name, and it needs
+`jakarta.validation-api` (also in `EXTRA_JARS`) to resolve and the `bluetooth` binding. The AWTRIX NG jar has the same
+symbolic name as the `mqtt` binding's own `awtrixlight` bundle, as in production, and adds the `awtrix-ng-*` thing
+types. If a jar isn't found the run prints a warning and the things that need it have no thing type, so openHAB holds
+them back.
 
 The clone also inherits production's ConfigAdmin store, where every config still names the production file it was
 loaded from (`felix.fileinstall.filename=file:/var/lib/openhab/etc/….cfg`), and the clone's fileinstall saves each
