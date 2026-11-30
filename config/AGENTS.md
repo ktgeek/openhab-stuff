@@ -328,6 +328,11 @@ library: `spec/lib/weather_spec.rb` tests `automation/ruby/lib/weather.rb`. A ru
 `RSpec.describe "kitchen.rb"` (rule files define no class); a lib spec describes its module, which
 `RSpec/DescribeClass` enforces for `spec/lib/`.
 
+Run rspec from this directory (the config root): the harness builds its clone at `Dir.pwd/.karaf`, and `.rspec` and the
+`Gemfile` are found from the current directory too. Keep `spec/`, `.rspec` and the Gemfile used for specs out of
+`automation/ruby/`: the harness and production both load every `.rb` under it as a rule, so a spec file there runs a
+second time without rspec's hooks, and production tries to run it as an automation script.
+
 Use an existing spec, such as `spec/garage_spec.rb`, as a template when creating new spec files. A rule with an `id:`
 is found with `rules["id"]`; for one without, `rule_named("rule name")` (`spec/support/rule_helpers.rb`) finds it by
 name, so don't add an id to a rule only for a spec.
