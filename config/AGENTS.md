@@ -142,6 +142,12 @@ production's Gemfile doesn't have it: inside openHAB the add-on itself provides 
 production's lockfile with Bundler 4.0.23 and the `openhab` gem stubbed (see the comment in the Gemfile), never with
 the local 4.1.
 
+Both `:openhab` groups also carry `irb` and `rdoc`, because `jrubyscripting console` requires irb and a bundled gem
+(irb is one since Ruby 4.0) is only on the load path when it is locked; without it the console fails with a
+`LoadError` that mentions the Gemfile. They are pinned (`irb ~> 1.16.0`, `rdoc ~> 7.2.0`) to the versions the add-on's
+JRuby ships, because rdoc 8 depends on `rbs` and its native extension. `jrubyscripting console jline` is a basic REPL
+that needs no gems.
+
 Two more facts about the M5 add-on. It runs a bare `Bundler.require`, which loads only the `:default` group, so
 `openhab/dsl` still comes from `require=` in `jruby.cfg`; every group's gems are on the load path. And it doesn't watch
 the openhab-jruby checkout, only gemspecs in its gem home and the rubylib directories, so an edit there reaches

@@ -17,6 +17,10 @@ ruby "~> 4.0"
 
 group(:openhab) do
   gem "activesupport", "~> 8.1", require: false
+  # `jrubyscripting console` needs irb, which is a bundled gem since Ruby 4.0 and so isn't on the load path unless it is
+  # locked. irb and rdoc are pinned to the versions the add-on's JRuby ships: rdoc 8 would pull in rbs.
+  gem "irb", "~> 1.16.0", require: false
   gem "minitest", "~> 5", require: false
   gem "openhab-scripting", "~> 5.52", path: "/home/kgarner/openhab-dev/openhab-jruby"
+  gem "rdoc", "~> 7.2.0", require: false
 end
