@@ -43,6 +43,9 @@ module KarafAddons
   # would start and talk to the devices. The other jars are in org.openhab.binding, which is already blocked.
   BLOCKED_BUNDLES = %w[no.seime.openhab.binding.esphome].freeze
 
+  # Matches the jars in the private deploy directory only
+  JAR_FILTER = ".*\\.jar"
+
   # Runs on every launch, after the clone exists and before Karaf starts, so a fresh .karaf/ is covered too.
   module CleanupInstance
     # Relative to a userdata directory, production's and the clone's
@@ -116,15 +119,18 @@ module KarafAddons
       point_fileinstall_at(deploy_dir)
     end
 
-    # The harness limits the filter to openhab-addons-*.kar on every launch, so this has to run after it
+    # The clone keeps the settings from the previous launch, so a launch after the first finds them already rewritten;
+    # the file is only wrong if the dir or filter still isn't what is wanted once the rewrite has run.
     def point_fileinstall_at(deploy_dir)
       file = File.join(path, "etc/org.apache.felix.fileinstall-deploy.cfg")
       config = File.read(file)
       updated = config.sub(/^(felix\.fileinstall\.dir\s+=)[^\n]+$/) { "#{Regexp.last_match(1)} #{deploy_dir}" }
-                      .sub(/^(felix\.fileinstall\.filter\s+=)[^\n]+$/) { "#{Regexp.last_match(1)} .*\\.jar" }
-      raise "no fileinstall dir or filter to rewrite in #{file}" if updated == config
+                      .sub(/^(felix\.fileinstall\.filter\s+=)[^\n]+$/) { "#{Regexp.last_match(1)} #{JAR_FILTER}" }
+      unless updated.include?(deploy_dir) && updated.include?(JAR_FILTER)
+        raise "no fileinstall dir or filter to rewrite in #{file}"
+      end
 
-      File.write(file, updated)
+      File.write(file, updated) unless updated == config
     end
   end
 end
