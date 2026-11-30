@@ -342,11 +342,6 @@ it, only what is missing or changed in size, rather than have Karaf download abo
 `org.ops4j.pax.url.mvn.cfg` at production's repository instead would put `/var/lib/openhab/` in `etc/`, which the
 harness's isolation check (below) refuses to start with.
 
-`spec/support/storage_type_providers.rb` is needed for zwavejs. The harness registers a generated provider under every
-interface the binding declares, including zwavejs's own `ZwaveJSChannelTypeProvider`, which the generated class can't
-implement, and OSGi rejects that registration and aborts startup. The file registers only the interfaces the generated
-class implements.
-
 Two add-ons production runs from jars in `/usr/share/openhab/addons` rather than from a binding in the settings: the
 hand-installed AWTRIX NG build of the Awtrix3 add-on (until its PR merges) and the esphome add-on. The harness only lets
 fileinstall deploy `openhab-addons-*.kar`, so `karaf_addons.rb` copies the jars listed in `EXTRA_JARS` into
