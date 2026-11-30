@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs rspec with the JVM flags the openHAB service uses (EXTRA_JAVA_OPTS in linux.parameters), so the spec runtime
+# gets the same GC and heap settings. Only EXTRA_JAVA_OPTS is read, in a subshell: the harness turns every exported
+# OPENHAB_* variable into a system property, so OPENHAB_HTTP_ADDRESS must not reach it.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+extra_java_opts="$(. "$root/linux.parameters" && printf '%s' "${EXTRA_JAVA_OPTS:-}")"
+
+export JAVA_OPTS="${JAVA_OPTS:+$JAVA_OPTS }$extra_java_opts"
+exec bundle exec rspec "$@"

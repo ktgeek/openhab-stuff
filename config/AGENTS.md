@@ -63,7 +63,8 @@ inconsistent and are not a guide. This written statement is the authority.
 | `services/` | Service configuration (`.cfg` files) — **CRITICAL: see warnings below** |
 | `persistence/` | Data persistence strategies (`timescaledb.persist`) |
 | `system/` | Host-level system config tracked here for visibility/rollback, not read by OpenHAB from this path directly — see warnings below |
-| `linux.parameters` | Service environment (`OPENHAB_HTTP_ADDRESS`, `EXTRA_JAVA_OPTS`), read by systemd, not by OpenHAB — see warnings below |
+| `linux.parameters` | Service environment (`OPENHAB_HTTP_ADDRESS`, `EXTRA_JAVA_OPTS`), read by systemd, not by OpenHAB; `bin/rspec` also sources it for `EXTRA_JAVA_OPTS` — see warnings below |
+| `bin/` | `rspec`, a wrapper that runs the specs with the service's `EXTRA_JAVA_OPTS` — see Running Tests |
 | `transform/` | State transformation files (`.map` key→value maps, `.rb` Ruby transformers) |
 | `sitemaps/` | Web UI layout (`default.sitemap`) |
 | `spec/` | RSpec test suite for automation rules (`spec/lib/` for the libraries, `spec/support/` for harness workarounds) |
@@ -317,9 +318,16 @@ Follow this checklist when onboarding a new device:
 ### Running Tests
 
 ```bash
-bundle exec rspec                               # run all specs
-bundle exec rspec spec/kitchen_spec.rb          # run a single spec file
+bin/rspec                                       # run all specs
+bin/rspec spec/kitchen_spec.rb                  # run a single spec file
+bundle exec rspec                               # the same without the service's JVM flags
 ```
+
+`bin/rspec` sets `JAVA_OPTS` to the `EXTRA_JAVA_OPTS` it sources from `linux.parameters` (ZGC, heap size, transparent
+huge pages), so the spec JVM is configured like the service's; it reads nothing else from that file, because the
+harness turns every exported `OPENHAB_*` variable into a system property. It doesn't speed anything up: launches took
+the same time with and without the flags. It sources the file with bash, so keep `linux.parameters` to plain `KEY=value`
+lines with double-quoted values.
 
 Tests use `openhab/rspec` (from `openhab-scripting`) which provides a mocked OpenHAB runtime. `timecop` is available for
 testing time-dependent rules. Each spec file corresponds to a rule file: `spec/kitchen_spec.rb` tests
