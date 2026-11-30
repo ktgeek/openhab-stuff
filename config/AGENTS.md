@@ -341,10 +341,12 @@ for, such as a click type it doesn't handle, because that only restates the trig
 handler's `callback.state_updated`. The harness gives each example its own `ProfileFactory`, so the spec `load`s
 `profiles.rb` first. The profile runs on openHAB's own threads, so the spec waits for the item to change.
 
-Run specs under JRuby 10.1.1.0 (`chruby jruby-10.1.1.0`), ignoring `.ruby-version`; rspec is the only thing here that
-needs JRuby (rubocop runs under MRI, see Linting). `.rspec` puts
-`automation/ruby/lib` on the load path so a spec can `require` a library at file level; the harness only adds it
-later, in `before(:suite)`.
+Run specs under JRuby 10.1.3.0 (`chruby jruby-10.1.3.0`), ignoring `.ruby-version`: it is the JRuby that the openHAB
+5.3.0.M5 add-on embeds and that openhab-jruby's CI uses, and it implements Ruby 4.0.9. chruby gives each JRuby its own
+gem directory, named after the Ruby version it implements (`~/.gem/jruby/4.0.9`), so a newly installed JRuby needs one
+`bundle install` before `bundle exec rspec` finds its gems. rspec is the only thing here that needs JRuby (rubocop runs
+under MRI, see Linting). `.rspec` puts `automation/ruby/lib` on the load path so a spec can `require` a library at file
+level; the harness only adds it later, in `before(:suite)`.
 
 The first run clones the live instance (`/var/lib/openhab`) into the gitignored `.karaf/`, which takes about a
 minute; later runs reuse it. The harness's own copy (openhab-jruby#588) skips anything the user running rspec can't
@@ -428,12 +430,13 @@ clocks stubs `Awtrix.all_clocks` itself, which takes precedence.
 - `Unknown lock state 254` WARN: a rule logging while a spec drives the lock.
 
 **Flaky launches.** The suite is expected to be green (seeds 17902 and 40648 both pass), but a launch can still hit a
-race in the harness's startup that can't be fixed from this repo, so rerun before chasing a failure. On 5.3.0.M5, with
-the bindings and both jars installed, 25 launches of `spec/laundry_room_spec.rb` all passed in about 86s each; one
-earlier launch in 29 (the first after the jars were added) raised `$ir was not populated by the default script scope`
-from the harness's own wait, with `ConfigXmlConfigDescriptionProvider` "Timeout waiting for reg change" ERRORs in the
-log. The signs are an error outside the examples (`$ir was not populated`, `NoMethodError`/`NameError` while loading
-`openhab/rspec` or `openhab/dsl`, "Bundle has been uninstalled"), the "no thing got a handler" error from
+race in the harness's startup that can't be fixed from this repo, so rerun before chasing a failure. On 5.3.0.M5 and
+JRuby 10.1.1.0, with the bindings and both jars installed, 25 launches of `spec/laundry_room_spec.rb` all passed in
+about 86s each (one launch of it under JRuby 10.1.3.0 took 85s, and the full suite about 115s, of which the launch is
+about 73s); one earlier launch in 29 (the first after the jars were added) raised `$ir was not populated by the default
+script scope` from the harness's own wait, with `ConfigXmlConfigDescriptionProvider` "Timeout waiting for reg change"
+ERRORs in the log. The signs are an error outside the examples (`$ir was not populated`, `NoMethodError`/`NameError`
+while loading `openhab/rspec` or `openhab/dsl`, "Bundle has been uninstalled"), the "no thing got a handler" error from
 `thing_initialization.rb`, or a launch that never finishes (run it under `timeout`; a healthy one takes about 90s).
 `.karaf/logs/openhab.log` accumulates across launches, so compare against its size before the run.
 
@@ -444,9 +447,9 @@ bundle exec rubocop                   # check all files
 bundle exec rubocop --autocorrect     # auto-fix safe violations
 ```
 
-Run rubocop under MRI (`chruby ruby-4.0.9`), not JRuby: it only parses Ruby, needs nothing from the openHAB runtime,
-and starts much faster (about a second for a spec file). rspec is the one that needs JRuby (`chruby jruby-10.1.1.0`,
-see Running Tests).
+Run rubocop under MRI (`chruby ruby-4.0.9`, the Ruby version JRuby 10.1.3.0 implements), not JRuby: it only parses
+Ruby, needs nothing from the openHAB runtime, and starts much faster (about a second for a spec file). rspec is the one
+that needs JRuby (`chruby jruby-10.1.3.0`, see Running Tests).
 
 Key rules enforced by `.rubocop.yml`:
 
