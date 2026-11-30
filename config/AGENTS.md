@@ -353,12 +353,15 @@ minute; later runs reuse it. The harness's own copy (openhab-jruby#588) skips an
 read, anything that is neither a file nor a directory, and anything that disappears while it is copied, each with a
 warning on stderr, so check that warning if a spec needs a file from there. It also leaves out the top-level `cache/`,
 `openhab-start-level`, hidden entries (the `openhab` user's home clutter) and any `*.bak` file, and makes `tmp/` empty.
-The harness deletes only `cache`, `jsondb/backup` and `marketplace` from the clone: its `rm_rf` of `tmp/*` and `logs/*`
-doesn't expand the globs. A clone is about 0.6 GB. `nokogiri` is in the root `Gemfile`'s `:test` group because
-`openhab-scripting`'s rspec harness requires it without declaring it. The `bundler-openhab-stub` plugin
-(openhab-jruby#602, which needs Bundler 4.1) stands in for the `openhab` gem that the live openHAB JVM normally
-provides, taking its version from `$OPENHAB_USERDATA/etc/version.properties`; it is required by openhab-jruby, so keep
-it in the root `Gemfile`.
+The harness's own cleanup deletes `cache`, `jsondb/backup` and `marketplace` from the clone, plus the marketplace and
+add-on-service files (`jsondb/org.openhab.marketplace.json`, `jsondb/org.openhab.jsonaddonservice.json`,
+`config/org/openhab/jsonaddonservice.config`) and the fileinstall config directory
+(`config/org/apache/felix/fileinstall`); it would delete all of `jsondb` only if `include_jsondb` were false, which it
+isn't by default. Its `rm_rf` of `tmp/*` and `logs/*` doesn't expand the globs. A clone is about 0.6 GB. `nokogiri` is
+in the root `Gemfile`'s `:test` group because `openhab-scripting`'s rspec harness requires it without declaring it. The
+`bundler-openhab-stub` plugin (openhab-jruby#602, which needs Bundler 4.1) stands in for the `openhab` gem that the live
+openHAB JVM normally provides, taking its version from `$OPENHAB_USERDATA/etc/version.properties`; it is required by
+openhab-jruby, so keep it in the root `Gemfile`.
 
 The harness loads every rule file on the rspec thread, so `thermostats.rb`'s top-level `ensure_states!` would stay on
 for every example: a spec's `update` to the state an item already has is dropped, and an `updated` rule never fires.
@@ -412,21 +415,27 @@ clocks stubs `Awtrix.all_clocks` itself, which takes precedence.
 
 **Expected log noise.** A full run still writes these to the instance's `openhab.log`; none is a spec problem:
 
-- Up to 6 `ZipException` ERRORs on `geronimo-osgi-locator.jar`: the distro's own `org.apache.aries.javax.jax.rs-api` bundle
-  embeds a jar with a malformed zip extra field that JDK 21 rejects when Karaf reads bundle headers. Production hits
-  it only at first install; the harness re-provisions on every launch.
-- 25 WARNs, `no ProfileFactory for basic-profiles:state-filter`: the harness blocks the `org.openhab.transform` bundle
-  tree from starting, so profiles from `basicprofiles` don't exist.
-- `A thing with UID ... is already tracked by ThingManager` ERRORs, in 7 of 25 launches on 5.3.0.M5 (7 to 22 of the
-  things): a race in openHAB core, where `ThingRegistryImpl` announces a thing twice while the `ThingManager` is
-  registering as a tracker. Every thing still got its handler in the launches checked, so it isn't a sign of a bad
-  launch.
+- 3 ERRORs per launch (`FrameworkEvent ERROR`, each logging a `ZipException` and its cause, so 6 `ZipException` lines)
+  on `geronimo-osgi-locator.jar`: the distro's own `org.apache.aries.javax.jax.rs-api` bundle embeds a jar with a
+  malformed zip extra field that JDK 21 rejects when Karaf reads bundle headers. Production hits it only at first
+  install; the harness re-provisions on every launch.
+- `No ProfileFactory found which supports profile 'basic-profiles:state-filter'` WARNs, all for the `Backyard_Humidity`
+  link (`items/backyard.items`): the harness blocks the `org.openhab.transform` bundle tree from starting, so profiles
+  from `basicprofiles` don't exist, and the warning is logged when specs update that item. The count follows which specs
+  run: 31 for the full suite, none for a launch of `spec/laundry_room_spec.rb` alone.
+- `A thing with UID ... is already tracked by ThingManager` ERRORs, in 7 of 25 launches on 5.3.0.M5 and JRuby 10.1.1.0
+  (7 to 22 of the things); under JRuby 10.1.3.0 the first launch hit 73 things and the next two hit none. It is a race
+  in openHAB core, where `ThingRegistryImpl` announces a thing twice while the `ThingManager` is registering as a
+  tracker. Every thing still got its handler in the launches checked (the suite passed after the 73), so it isn't a sign
+  of a bad launch.
 - Xweather "no observation" / "bad gateway" WARNs: the weather specs exercise the failure paths on purpose.
 - `Loading script …/lib/*.rb` and `CurrencyService … removed` WARNs: harness and jrubyscripting internals.
-- `Dependency listener not found` WARN: dependency tracking is broken under JRuby 10 upstream
-  (openhab/openhab-jruby#571, fix in #575).
-- On 5.3.0.M4 the console shows an `ExceptionInInitializerError` from the `upnp-main` thread (Jetty) on every launch,
-  and a few `NoClassDefFoundError` WARNs from the same Jetty; the specs don't use either.
+- `Dependency listener not found; dependency tracking disabled.` WARN, once per launch: `$dependencyListener` is set
+  only by the jrubyscripting add-on's script engine, and the harness doesn't run that add-on, so dependency tracking is
+  always off in the specs.
+- Jetty, on the `upnp-main` thread: on 5.3.0.M4 an `ExceptionInInitializerError` on every launch; on 5.3.0.M5 none, but
+  the 8 `NoClassDefFoundError` WARNs that follow it (`HttpParser`, `PreEncodedHttpField`) are still there on every
+  launch. The specs use neither.
 - `Unknown lock state 254` WARN: a rule logging while a spec drives the lock.
 
 **Flaky launches.** The suite is expected to be green (seeds 17902 and 40648 both pass), but a launch can still hit a
