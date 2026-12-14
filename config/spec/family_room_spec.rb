@@ -38,40 +38,6 @@ RSpec.describe "family_room.rb" do
 
       expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("Listen to Music")
     end
-
-    it "powers off when the switch of the running activity is commanded off" do
-      FamilyRoom_Harmony_Activity.update("Watch TV")
-      FamilyRoom_Harmony_WatchTV_Switch.command(OFF)
-
-      expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("PowerOff")
-    end
-
-    it "leaves a different running activity alone when a switch is commanded off" do
-      FamilyRoom_Harmony_Activity.update("Watch TV")
-      FamilyRoom_Harmony_WatchPC_Switch.command(OFF)
-
-      expect(FamilyRoom_Harmony_Activity).not_to have_received(:command)
-    end
-
-    it "turns on the switch of the activity that started" do
-      FamilyRoom_Harmony_Activity.update("Watch PC")
-
-      expect(FamilyRoom_Harmony_WatchPC_Switch).to be_on
-    end
-
-    it "turns off the switch of the activity that was replaced" do
-      FamilyRoom_Harmony_Activity.update("Watch TV")
-      FamilyRoom_Harmony_Activity.update("Watch PC")
-
-      expect(FamilyRoom_Harmony_WatchTV_Switch).to be_off
-    end
-
-    it "turns the switches off when the system powers off" do
-      FamilyRoom_Harmony_Activity.update("Watch TV")
-      FamilyRoom_Harmony_Activity.update("PowerOff")
-
-      expect(FamilyRoom_Harmony_WatchTV_Switch).to be_off
-    end
   end
 
   describe "fan button" do

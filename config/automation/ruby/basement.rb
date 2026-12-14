@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "harmony"
 require "homeseer"
 require "zwave"
 require "tv_notification"
@@ -23,6 +24,19 @@ received_command Basement_Normal_Switch, command: ON do
 
   after(10.seconds) { Basement_Normal_Switch.update(OFF) }
 end
+
+BASEMENT_HARMONY_HUB_MQTT = "mqtt:topic:26bcbec1ee:basement_harmony_hub_mqtt"
+channel("BasementMovie", thing: BASEMENT_HARMONY_HUB_MQTT, triggered: 1) { Basement_Movie_Switch.on }
+channel("BasementNormal", thing: BASEMENT_HARMONY_HUB_MQTT, triggered: 1) { Basement_Normal_Switch.on }
+channel("BasementWallOutlet", thing: BASEMENT_HARMONY_HUB_MQTT, triggered: 1) { Basement_WallOutlet_Switch.toggle }
+
+Harmony.rules("Basement", Basement_Harmony_Activity, {
+  Basement_Harmony_WatchAppleTV_Switch => "Watch AppleTV"
+  # Basement_Harmony_PlayPS5_Switch => "Play PS5",
+  # Basement_Harmony_UseComputer_Switch => "Use Computer",
+  # Basement_Harmony_PlaySwitch_Switch => "Play Switch",
+  # Basement_Harmony_ListenToAppleTV_Switch => "Listen to AppleTV"
+}.freeze)
 
 rule "When the count of the occupancy sensor changes" do
   updated Basement_Occupancy_Counters.members

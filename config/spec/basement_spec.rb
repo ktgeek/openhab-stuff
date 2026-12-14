@@ -449,4 +449,13 @@ RSpec.describe "basement.rb" do
       end
     end
   end
+
+  describe "harmony activity switches" do
+    it "starts Watch AppleTV when its switch is commanded on" do
+      allow(Basement_Harmony_Activity).to receive(:command)
+      Basement_Harmony_WatchAppleTV_Switch.command(ON)
+
+      expect(Basement_Harmony_Activity).to have_received(:command).with("Watch AppleTV")
+    end
+  end
 end
