@@ -1,7 +1,7 @@
 PATH
   remote: /home/kgarner/openhab-dev/openhab-jruby
   specs:
-    openhab-scripting (5.52.1)
+    openhab-scripting (5.53.0)
       bigdecimal (~> 4.0)
       bundler (>= 2.2, < 5.0)
       csv (~> 3.0)
@@ -46,7 +46,7 @@ GEM
     marcel (2.1.0)
     method_source (1.1.0)
     minitest (5.27.0)
-    openhab (5.3.0.M5)
+    openhab (5.3.0.M7)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -95,8 +95,8 @@ CHECKSUMS
   marcel (2.1.0) sha256=f8b0327111dc7e516331eeefe052e981ce50e2bd826c1042a53cdf047fcc3512
   method_source (1.1.0) sha256=181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5
   minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
-  openhab (5.3.0.M5)
-  openhab-scripting (5.52.1)
+  openhab (5.3.0.M7)
+  openhab-scripting (5.53.0)
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   psych (5.5.0-java) sha256=3b7cf3684c44d049c3dee87ec4118ec9cd6ac714cbdcfba386997f96dbbd36ab

@@ -8,7 +8,11 @@
 #
 # The lockfile here has to be written by Bundler 4.0.x, the version the add-on embeds: a lockfile marked `BUNDLED WITH`
 # a newer version makes it try to install that one and restart itself, which the add-on forbids. Regenerate it with
-# `bundle _4.0.23_ lock` (with the `openhab` gem stubbed, since only the add-on provides it).
+# `bundle _4.0.23_ lock --local` (with the `openhab` gem stubbed, since only the add-on provides it): preload a file
+# with `RUBYOPT=-r...` that adds a `Gem::Specification` named `openhab`, at the version in
+# `/var/lib/openhab/etc/version.properties`, the way bundler-openhab-stub does. The add-on also bumps the lockfile's
+# `openhab` line itself on an openHAB upgrade (`bundle update --conservative openhab`), which leaves
+# `openhab-scripting` behind.
 
 source "https://rubygems.org"
 

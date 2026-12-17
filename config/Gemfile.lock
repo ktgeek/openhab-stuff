@@ -1,7 +1,7 @@
 PATH
   remote: /home/kgarner/openhab-dev/openhab-jruby
   specs:
-    openhab-scripting (5.52.1)
+    openhab-scripting (5.53.0)
       bigdecimal (~> 4.0)
       bundler (>= 2.2, < 5.0)
       csv (~> 3.0)
@@ -56,16 +56,12 @@ GEM
     logger (1.7.0)
     marcel (1.2.1)
     method_source (1.1.0)
-    mini_portile2 (2.8.9)
     minitest (5.27.0)
-    nokogiri (1.19.7)
-      mini_portile2 (~> 2.8.2)
-      racc (~> 1.4)
     nokogiri (1.19.7-java)
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-gnu)
       racc (~> 1.4)
-    openhab (5.3.0.M5)
+    openhab (5.3.0.M7)
     parallel (2.1.0)
     parser (3.3.12.0)
       ast (~> 2.4.1)
