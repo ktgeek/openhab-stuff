@@ -137,7 +137,7 @@ Two Gemfiles, kept in sync apart from what is deliberately different:
   `openhab-scripting`'s rspec harness requires without declaring it).
 
 Each file has its own lockfile, and the two have different `BUNDLED WITH` versions on purpose. The add-on embeds Bundler
-4.0.23 (as of openHAB 5.3.0.M5); a lockfile marked with a newer version makes it install that one and restart itself,
+4.0.23 (as of openHAB 5.3.0.M7); a lockfile marked with a newer version makes it install that one and restart itself,
 and the add-on makes `exec` raise, so production fails to load gems. The plugin needs Bundler 4.1, which is why
 production's Gemfile doesn't have it: inside openHAB the add-on itself provides the `openhab` gem. Regenerate
 production's lockfile with Bundler 4.0.23 and the `openhab` gem stubbed (see the comment in the Gemfile), never with
@@ -149,10 +149,17 @@ Both `:openhab` groups also carry `irb` and `rdoc`, because `jrubyscripting cons
 JRuby ships, because rdoc 8 depends on `rbs` and its native extension. `jrubyscripting console jline` is a basic REPL
 that needs no gems.
 
-Two more facts about the M5 add-on. It runs a bare `Bundler.require`, which loads only the `:default` group, so
-`openhab/dsl` still comes from `require=` in `jruby.cfg`; every group's gems are on the load path. And it doesn't watch
-the openhab-jruby checkout, only gemspecs in its gem home and the rubylib directories, so an edit there reaches
-production only after a jrubyscripting reload or an openHAB restart.
+More facts about the M7 add-on, read from its code rather than tested:
+
+- It runs `Bundler.require(:default, :openhab)` (M5 ran a bare `Bundler.require`, which loads only `:default`). So
+  `openhab-scripting`, which has no `require:` option, is loaded: Bundler falls back from `openhab-scripting` to
+  `openhab/scripting`, which loads `openhab/dsl` inside openHAB. The `openhab/dsl` entry in `require=` in `jruby.cfg` is
+  therefore redundant, but the two `active_support` entries are still needed, since those gems are `require: false`.
+- When the lockfile's `openhab` version differs from the running openHAB, it runs `bundle update --conservative openhab`
+  itself. That bumps the `openhab` line and leaves `openhab-scripting` where it was, so after an upgrade regenerate the
+  lockfile as described above.
+- It doesn't watch the openhab-jruby checkout, only gemspecs in its gem home and the rubylib directories, so an edit
+  there reaches production only after a jrubyscripting reload or an openHAB restart.
 
 Do not add gems without understanding the impact on the JRuby runtime.
 
@@ -355,8 +362,8 @@ for, such as a click type it doesn't handle, because that only restates the trig
 handler's `callback.state_updated`. The harness gives each example its own `ProfileFactory`, so the spec `load`s
 `profiles.rb` first. The profile runs on openHAB's own threads, so the spec waits for the item to change.
 
-Run specs under JRuby 10.1.3.0 (`chruby jruby-10.1.3.0`), ignoring `.ruby-version`: it is the JRuby that the openHAB
-5.3.0.M5 add-on embeds and that openhab-jruby's CI uses, and it implements Ruby 4.0.9. chruby gives each JRuby its own
+Run specs under JRuby 10.1.3.1 (`chruby jruby-10.1.3.1`), ignoring `.ruby-version`: it is the JRuby that the openHAB
+5.3.0.M7 add-on embeds and that openhab-jruby's CI uses, and it implements Ruby 4.0.9. chruby gives each JRuby its own
 gem directory, named after the Ruby version it implements (`~/.gem/jruby/4.0.9`), so a newly installed JRuby needs one
 `bundle install` before `bundle exec rspec` finds its gems. rspec is the only thing here that needs JRuby (rubocop runs
 under MRI, see Linting). `.rspec` puts `automation/ruby/lib` on the load path so a spec can `require` a library at file
@@ -423,39 +430,39 @@ clocks stubs `Awtrix.all_clocks` itself, which takes precedence.
 
 **Expected log noise.** A full run still writes these to the instance's `openhab.log`; none is a spec problem:
 
-- 3 ERRORs per launch (`FrameworkEvent ERROR`, each logging a `ZipException` and its cause, so 6 `ZipException` lines)
-  on `geronimo-osgi-locator.jar`: the distro's own `org.apache.aries.javax.jax.rs-api` bundle embeds a jar with a
-  malformed zip extra field that JDK 21 rejects when Karaf reads bundle headers. Production hits it only at first
-  install; the harness re-provisions on every launch.
+- `Removed Jersey bundle: …` WARNs, 4 per launch, from openHAB's `runtime.check`.
 - `No ProfileFactory found which supports profile 'basic-profiles:state-filter'` WARNs, all for the `Backyard_Humidity`
   link (`items/backyard.items`): the harness blocks the `org.openhab.transform` bundle tree from starting, so profiles
   from `basicprofiles` don't exist, and the warning is logged when specs update that item. The count follows which specs
   run: 31 for the full suite, none for a launch of `spec/laundry_room_spec.rb` alone.
-- `A thing with UID ... is already tracked by ThingManager` ERRORs, in 7 of 25 launches on 5.3.0.M5 and JRuby 10.1.1.0
-  (7 to 22 of the things); under JRuby 10.1.3.0 the first launch hit 73 things and the next two hit none. It is a race
-  in openHAB core, where `ThingRegistryImpl` announces a thing twice while the `ThingManager` is registering as a
-  tracker. Every thing still got its handler in the launches checked (the suite passed after the 73), so it isn't a sign
-  of a bad launch.
+- `A thing with UID ... is already tracked by ThingManager` ERRORs, one per affected thing, in 1 of the 6 launches on
+  5.3.0.M7 and JRuby 10.1.3.1 (19 things); before that, 7 of 25 launches on 5.3.0.M5 and JRuby 10.1.1.0 (7 to 22 things)
+  and, under JRuby 10.1.3.0, one launch with 73 things. It is a race in openHAB core, where `ThingRegistryImpl`
+  announces a thing twice while the `ThingManager` is registering as a tracker. Every thing still got its handler in the
+  launches checked (the suite passed in each of these), so it isn't a sign of a bad launch.
 - Xweather "no observation" / "bad gateway" WARNs: the weather specs exercise the failure paths on purpose.
+- `Failed to reset Hiome occupancy for room …: IOError: unreachable` WARNs: the kitchen spec makes the request fail on
+  purpose.
 - `Loading script …/lib/*.rb` and `CurrencyService … removed` WARNs: harness and jrubyscripting internals.
 - `Dependency listener not found; dependency tracking disabled.` WARN, once per launch: `$dependencyListener` is set
   only by the jrubyscripting add-on's script engine, and the harness doesn't run that add-on, so dependency tracking is
   always off in the specs.
-- Jetty, on the `upnp-main` thread: on 5.3.0.M4 an `ExceptionInInitializerError` on every launch; on 5.3.0.M5 none, but
-  the 8 `NoClassDefFoundError` WARNs that follow it (`HttpParser`, `PreEncodedHttpField`) are still there on every
-  launch. The specs use neither.
 - `Unknown lock state 254` WARN: a rule logging while a spec drives the lock.
 
-**Flaky launches.** The suite is expected to be green (seeds 17902 and 40648 both pass), but a launch can still hit a
-race in the harness's startup that can't be fixed from this repo, so rerun before chasing a failure. On 5.3.0.M5 and
-JRuby 10.1.1.0, with the bindings and both jars installed, 25 launches of `spec/laundry_room_spec.rb` all passed in
-about 86s each (one launch of it under JRuby 10.1.3.0 took 85s, and the full suite about 115s, of which the launch is
-about 73s); one earlier launch in 29 (the first after the jars were added) raised `$ir was not populated by the default
-script scope` from the harness's own wait, with `ConfigXmlConfigDescriptionProvider` "Timeout waiting for reg change"
-ERRORs in the log. The signs are an error outside the examples (`$ir was not populated`, `NoMethodError`/`NameError`
-while loading `openhab/rspec` or `openhab/dsl`, "Bundle has been uninstalled"), the "no thing got a handler" error from
-`thing_initialization.rb`, or a launch that never finishes (run it under `timeout`; a healthy one takes about 90s).
-`.karaf/logs/openhab.log` accumulates across launches, so compare against its size before the run.
+The `ZipException` ERRORs on `geronimo-osgi-locator.jar` and the Jetty `NoClassDefFoundError` WARNs on the `upnp-main`
+thread that the earlier milestones logged on every launch did not appear in any of the 6 launches on 5.3.0.M7.
+
+**Flaky launches.** The suite is expected to be green (seeds 17902 and 40648 both pass, 552 examples), but a launch can
+still hit a race in the harness's startup that can't be fixed from this repo, so rerun before chasing a failure. On
+5.3.0.M7 and JRuby 10.1.3.1, 5 launches of `spec/laundry_room_spec.rb` all passed in 88 to 95s each, and each of the
+two full-suite runs took about 116s, of which the launch is about 75s. The one failure of this kind seen so far was on
+5.3.0.M5 and JRuby 10.1.1.0, in 1 launch of 29 (the first after the jars were added): it raised `$ir was not
+populated by the default script scope` from the harness's own wait, with `ConfigXmlConfigDescriptionProvider`
+"Timeout waiting for reg change" ERRORs in the log. The signs are an error outside the examples (`$ir was not
+populated`, `NoMethodError`/`NameError` while loading `openhab/rspec` or `openhab/dsl`, "Bundle has been
+uninstalled"), the "no thing got a handler" error from `thing_initialization.rb`, or a launch that never finishes (run
+it under `timeout`; a healthy one takes about 90s). `.karaf/logs/openhab.log` accumulates across launches, so compare
+against its size before the run.
 
 ### Linting
 
@@ -464,9 +471,9 @@ bundle exec rubocop                   # check all files
 bundle exec rubocop --autocorrect     # auto-fix safe violations
 ```
 
-Run rubocop under MRI (`chruby ruby-4.0.9`, the Ruby version JRuby 10.1.3.0 implements), not JRuby: it only parses
+Run rubocop under MRI (`chruby ruby-4.0.9`, the Ruby version JRuby 10.1.3.1 implements), not JRuby: it only parses
 Ruby, needs nothing from the openHAB runtime, and starts much faster (about a second for a spec file). rspec is the one
-that needs JRuby (`chruby jruby-10.1.3.0`, see Running Tests).
+that needs JRuby (`chruby jruby-10.1.3.1`, see Running Tests).
 
 Key rules enforced by `.rubocop.yml`:
 
