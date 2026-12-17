@@ -27,16 +27,34 @@ RSpec.describe "family_room.rb" do
       expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("Watch TV")
     end
 
-    it "starts Watch PC when its switch is commanded on" do
+    it "starts Use PC when its switch is commanded on" do
       FamilyRoom_Harmony_WatchPC_Switch.command(ON)
 
-      expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("Watch PC")
+      expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("Use PC")
     end
 
     it "starts Listen to Music when its switch is commanded on" do
       FamilyRoom_Harmony_ListenToMusic_Switch.command(ON)
 
       expect(FamilyRoom_Harmony_Activity).to have_received(:command).with("Listen to Music")
+    end
+  end
+
+  describe "harmony remote triggers" do
+    let(:remote) { "mqtt:topic:26bcbec1ee:familyroom_harmony_hub_mqtt" }
+
+    it "toggles the LEDs on the LED trigger" do
+      FamilyRoom_LED_Color.update(OFF)
+      trigger_channel("#{remote}:FamilyRoomLEDS", "1")
+
+      expect(FamilyRoom_LED_Color).to be_on
+    end
+
+    it "toggles the lights on the lights trigger" do
+      FamilyRoom_Lights_Switch.update(OFF)
+      trigger_channel("#{remote}:FamilyRoomLights", "1")
+
+      expect(FamilyRoom_Lights_Switch).to be_on
     end
   end
 
