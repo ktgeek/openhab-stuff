@@ -387,16 +387,15 @@ it, only what is missing or changed in size, rather than have Karaf download abo
 `org.ops4j.pax.url.mvn.cfg` at production's repository instead would put `/var/lib/openhab/` in `etc/`, which the
 harness's isolation check (below) refuses to start with.
 
-Two add-ons production runs from jars in `/usr/share/openhab/addons` rather than from a binding in the settings: the
-hand-installed AWTRIX NG build of the Awtrix3 add-on (until its PR merges) and the esphome add-on. `karaf_addons.rb`
-copies the jars listed in `EXTRA_JARS` into `.karaf/spec-addons/` and points the clone's fileinstall at that directory
-instead of production's addons directory, for their thing types: that directory also holds jars the specs don't want
-(the PostgreSQL driver), and esphome's `jakarta.validation-api` is in the runtime's system repository, not there.
-esphome sits outside every bundle tree the harness blocks, so `karaf_addons.rb` blocks it by name, and it needs
-`jakarta.validation-api` (also in `EXTRA_JARS`) to resolve and the `bluetooth` binding. The AWTRIX NG jar has the same
-symbolic name as the `mqtt` binding's own `awtrixlight` bundle, as in production, and adds the `awtrix-ng-*` thing
-types. If a jar isn't found the run prints a warning and the things that need it have no thing type, so openHAB holds
-them back.
+One add-on production runs from a jar in `/usr/share/openhab/addons` rather than from a binding in the settings:
+esphome. `karaf_addons.rb` copies the jars listed in `EXTRA_JARS` into `.karaf/spec-addons/` and points the clone's
+fileinstall at that directory instead of production's addons directory, for its thing types: that directory also holds a
+jar the specs don't want (the PostgreSQL driver). esphome sits outside every bundle tree the harness blocks, so
+`karaf_addons.rb` blocks it by name, and it needs the `bluetooth` binding to resolve. The `awtrix-ng-*` thing types (the
+AWTRIX NG clocks) come with the `mqtt` binding's own `awtrixlight` bundle, which the clone gets from production's Maven
+repository like any other binding. Before openHAB 5.3.0.M7 they came from a hand-installed jar, and esphome also needed
+the runtime's `jakarta.validation-api` copied alongside it; the current esphome jar no longer imports that package. If
+the esphome jar isn't found the run prints a warning and its things have no thing type, so openHAB holds them back.
 
 The clone also inherits production's ConfigAdmin store, where every config still names the production file it was
 loaded from (`felix.fileinstall.filename=file:/var/lib/openhab/etc/….cfg`), and the clone's fileinstall saves each
@@ -411,7 +410,7 @@ Things only get their mock handlers a few seconds after Karaf reports started, s
 waits in `before(:suite)` until the number of things with a handler has stopped changing (about 6s); without that,
 examples that happen to run first see things with no handler. If no thing has a handler after 30s the launch is bad and
 it raises, so a flaky startup is one error instead of dozens of failures. Every thing has its thing type, so openHAB
-doesn't hold any back; before the esphome and AWTRIX NG jars were deployed, the wait had to force those to initialize.
+doesn't hold any back; before the esphome jar was deployed, the wait had to force those to initialize.
 
 The harness runs against the live conf directory, and `services/runtime.cfg` re-applies production's default
 persistence service (`timescaledb`) after the harness has made its mock service the default. So

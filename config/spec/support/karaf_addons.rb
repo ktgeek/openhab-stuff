@@ -25,23 +25,17 @@ module KarafAddons
   end
 
   OPENHAB_HOME = ENV.fetch("OPENHAB_HOME", "/usr/share/openhab")
-  OPENHAB_RUNTIME = ENV.fetch("OPENHAB_RUNTIME", "#{OPENHAB_HOME}/runtime")
 
-  # Add-ons production runs from jars in its addons directory, not from the bindings in the settings above: the AWTRIX
-  # NG build of the Awtrix3 add-on (hand installed until its PR merges) and the esphome add-on. Their things need a
-  # thing type, so the jars are copied into a private directory that the clone's fileinstall watches instead of
-  # production's addons directory, which also holds jars the specs don't want (the PostgreSQL driver) and lacks
-  # esphome's jakarta.validation-api, which lives in the runtime's system repository.
+  # The esphome add-on is something production runs from a jar in its addons directory, not from the bindings in the
+  # settings above. Its things need a thing type, so the jar is copied into a private directory that the clone's
+  # fileinstall watches instead of production's addons directory, which also holds a jar the specs don't want (the
+  # PostgreSQL driver).
   EXTRA_JARS = [
-    "#{OPENHAB_HOME}/addons/org.openhab.binding.mqtt.awtrixlight-*.jar",
-    "#{OPENHAB_HOME}/addons/no.seime.openhab.binding.esphome-*.jar",
-    # esphome imports javax.validation.constraints, which production gets from the REST API's swagger feature, one of
-    # the things the harness's trimmed runtime base drops
-    "#{OPENHAB_RUNTIME}/system/jakarta/validation/jakarta.validation-api/2.0.2/jakarta.validation-api-2.0.2.jar"
+    "#{OPENHAB_HOME}/addons/no.seime.openhab.binding.esphome-*.jar"
   ].freeze
 
   # esphome isn't under any tree the harness blocks, so without this its real handler factory and mDNS discovery
-  # would start and talk to the devices. The other jars are in org.openhab.binding, which is already blocked.
+  # would start and talk to the devices. The bindings are in org.openhab.binding, which is already blocked.
   BLOCKED_BUNDLES = %w[no.seime.openhab.binding.esphome].freeze
 
   # Matches the jars in the private deploy directory only
