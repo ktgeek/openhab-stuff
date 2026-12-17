@@ -377,11 +377,6 @@ in the root `Gemfile`'s `:test` group because `openhab-scripting`'s rspec harnes
 openHAB JVM normally provides, taking its version from `$OPENHAB_USERDATA/etc/version.properties`; it is required by
 openhab-jruby, so keep it in the root `Gemfile`.
 
-The harness loads every rule file on the rspec thread, so `thermostats.rb`'s top-level `ensure_states!` would stay on
-for every example: a spec's `update` to the state an item already has is dropped, and an `updated` rule never fires.
-`spec/spec_helper.rb` turns it off before each example. Rules keep the setting they were created with, so they still
-behave as in production. Reported as openhab/openhab-jruby#593; remove that hook once a fix ships.
-
 The harness clones production's addon settings into `.karaf/`. Its maintainers' guidance is to install the bindings but
 never start them: their XML and storage-based type providers give things their real shape, and the harness's mock
 handler factory stands in for the handlers. `spec/support/karaf_addons.rb` hooks the harness's `cleanup_instance` and,

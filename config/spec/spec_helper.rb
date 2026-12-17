@@ -32,10 +32,4 @@ RSpec.configure do |config|
   config.order = :random
 
   Kernel.srand config.seed
-
-  # openhab-scripting's harness loads every rule file on this thread, so the top-level `ensure_states!` in
-  # thermostats.rb stays on for every example, and a spec's update to the state an item already has is silently dropped.
-  # Rules keep the setting they were created with, so turning it off here only affects the spec's own calls.
-  # Reported as openhab/openhab-jruby#593; remove this hook once a fix ships.
-  config.before { ensure_states!(active: false) }
 end
